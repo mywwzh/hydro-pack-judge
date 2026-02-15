@@ -466,15 +466,14 @@ export async function apply(ctx: Context) {
     ctx.Route('contest_packjudge', '/contest/:tid/pack', PackJudgeHandler, PRIV.PRIV_USER_PROFILE);
     ctx.on('handler/after', async (handler: Handler) => {
         if (!handler.response.template) return;
-        // 检查是否是比赛相关的页面并且不是作业 (homework)
+        // 仅当请求路径以 /contest/ 开头时才注入（比赛页面）
+        if (!handler.request.path.startsWith('/contest/')) return;
+    
         const tdoc = (handler as any).tdoc;
         if (tdoc && tdoc.rule !== 'homework') {
-            const tid = tdoc.docId || tdoc._id; // 确保获取到 ObjectId
-
-            // 检查权限：只有比赛所有者或有编辑权限的人才能看到 批量评测
+            const tid = tdoc.docId || tdoc._id;
             if (!handler.user.own(tdoc) && !handler.user.hasPerm(PERM.PERM_EDIT_CONTEST)) return;
-
-            // 注入导航
+    
             handler.response.body.overrideNav = [
                 {
                     name: 'contest_main',
